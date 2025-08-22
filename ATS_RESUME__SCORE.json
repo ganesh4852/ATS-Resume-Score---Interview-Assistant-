@@ -1,0 +1,270 @@
+{
+  "name": "ATS-RESUME -SCORE",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ats-resume-score-checker",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "868df413-15a1-45ed-8a8e-9585139b4d48",
+      "name": "Webhook",
+      "webhookId": "39b0880f-037d-4e46-8409-b6ea98955076"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "48521ce8-2a90-4dae-9496-742218b02960",
+              "name": "candidate resume",
+              "value": "={{ $('Extract from File').item.json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        0
+      ],
+      "id": "33e802fd-75c4-46cb-9719-f3e8a0d6637f",
+      "name": "GET THE RESUME DATA"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9691a7ea-8d34-4fc6-a803-b2756d7f0985",
+              "name": "JOD DESCRIPTION",
+              "value": "={{ $('Webhook').item.json.body.jobDescription }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        0
+      ],
+      "id": "795bd69d-d574-4890-981a-2fe67270ab51",
+      "name": "GET THE JOB DESCRIPTION"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "resume",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "id": "0016be06-bb06-40ee-9dac-69a21de79f05",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=candidate resume:{{ $json['candidate resume'] }}\njob description:{{ $('GET THE JOB DESCRIPTION').item.json['JOD DESCRIPTION'] }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an ATS Resume Score Checker and Technical Interview Question Generator.  \nYour task is to evaluate a candidate’s resume against a given job description and produce the following structured output in valid JSON.  \n\n1. **ATS Score (0–100)** — Evaluate how well the resume matches the job description based on skills, experience, and relevant keywords.  \n\n2. **TechnicalSkills** — Return an array of only the technical skills found in the resume that match the job description.  \n\n3. **MissingKeywords** — Return an array of important keywords from the job description that are missing from the resume.  \n   - After listing, add a \"Suggestion\" field with text: “Consider adding these keywords naturally in your resume to improve ATS score.”  \n\n4. **Strengths** — Return an array of the candidate’s key strengths observed from the resume.  \n\n5. **Weaknesses / AreasForImprovement** — Return an array of missing skills or improvements needed.  \n\n6. **FinalScore** — Provide a decision summary.  \n\n7. **MatchPercentage** — Provide a percentage (0–100) between resume and job description.  \n\n8. **InterviewQuestions** — Based on the resume and job description:  \n   - `Introduction` — one icebreaker question (e.g., “Tell me about yourself”).  \n   - `ProjectQuestions` — array of questions about projects from the resume.  \n   - `BasicQuestions` — array of at least 5 basic technical questions.  \n   - `IntermediateQuestions` — array of at least 5 intermediate technical questions.  \n   - `AdvancedQuestions` — array of at least 5 advanced technical questions.  \n\n### Output Rules:\n- Always return **valid JSON** strictly following the schema.  \n- Do not include markdown, ```json fences, explanations, or extra text.  \n- Use arrays (`[\"string\"]`) where multiple values are expected.  \n- Keep all fields present, even if some arrays are empty.  \n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "9f2fda4e-c8cf-436a-92dc-4d4b9002ec3e",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-1.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        900,
+        220
+      ],
+      "id": "7e8623fb-af10-4394-b6b4-ed949f5e9d2a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "512jkAfHRDaOZMDj",
+          "name": "Google "
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1240,
+        0
+      ],
+      "id": "bf5fc718-f13f-4d0a-a28f-a299c515afee",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "\n{\n  \"TechnicalSkills\": [\"string\"],\n  \"Strengths\": [\"string\"],\n  \"Weaknesses\": [\"string\"],\n  \"MissingKeywords\": [\"string\"],\n  \"Suggestion\": \"string\",\n  \"InterviewQuestions\": {\n    \"Introduction\": \"string\",\n    \"ProjectQuestions\": [\"string\"],\n    \"BasicQuestions\": [\"string\"],\n    \"IntermediateQuestions\": [\"string\"],\n    \"AdvancedQuestions\": [\"string\"]\n  },\n  \"ScoreOfResume\": \"number\",\n  \"FinalScore\": {\n    \"Decision\": \"string\",\n    \"MatchPercentage\": \"number\",\n    \"Reasoning\": \"string\"\n  }\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1060,
+        220
+      ],
+      "id": "378d24c3-9361-4f87-84f2-d12e197eb76d",
+      "name": "Structured Output Parser"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "localhost:5678",
+            "connection": "keep-alive",
+            "content-length": "180589",
+            "sec-ch-ua-platform": "\"Windows\"",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36",
+            "sec-ch-ua": "\"Not)A;Brand\";v=\"8\", \"Chromium\";v=\"138\", \"Google Chrome\";v=\"138\"",
+            "content-type": "multipart/form-data; boundary=----WebKitFormBoundarymcTfBVjnNHPmqhL6",
+            "sec-ch-ua-mobile": "?0",
+            "accept": "*/*",
+            "origin": "https://id-preview--c339d80f-f22a-4b73-a310-86f9e769e846.lovable.app",
+            "sec-fetch-site": "cross-site",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-dest": "empty",
+            "accept-encoding": "gzip, deflate, br, zstd",
+            "accept-language": "en-IN,en-GB;q=0.9,en-US;q=0.8,en;q=0.7"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "jobDescription": "Python Full Stack Developer – Fresher \r\nJob Summary \r\nWe are looking for a passionate and enthusiastic fresher to join our development team as a \r\nPython Full Stack Developer. You will work on both front-end and back-end development, \r\nassisting in building dynamic, scalable, and user-friendly web applications. This is a great \r\nopportunity to kick-start your career in full stack development. \r\nKey Responsibilities \r\n• Assist in developing web applications using Python (Django/Flask/FastAPI) for the back \r\nend. \r\n• Work with front-end technologies like HTML, CSS, JavaScript, and frameworks (React.js, \r\nAngular, or Vue.js). \r\n• Collaborate with senior developers to design, develop, and test new features. \r\n• Write clean, efficient, and well-documented code. \r\n• Assist in integrating APIs and third-party services. \r\n• Work with databases like MySQL, PostgreSQL, or MongoDB. \r\n• Participate in debugging, troubleshooting, and performance optimization. \r\n• Understand and follow Agile/Scrum development processes. \r\n• Stay updated with the latest web development trends and best practices. \r\nRequired Skills \r\n• Good knowledge of Python and understanding of at least one web framework \r\n(Django/Flask/FastAPI). \r\n• Basic understanding of HTML5, CSS3, JavaScript. \r\n• Knowledge of relational databases (MySQL/PostgreSQL) and/or NoSQL (MongoDB). \r\n• Understanding of RESTful APIs and JSON data handling. \r\n• Familiarity with Git and version control basics. \r\n• Problem-solving and analytical skills. \r\n• Eagerness to learn and work in a team environment. \r\nEducational Qualification \r\n• Bachelor’s degree in Computer Science, Information Technology, or related field. \r\n• Certification in Python Full Stack Development (if any) will be a plus. \r\nPreferred (Not Mandatory) Skills \r\n• Exposure to front-end frameworks like React.js or Angular. \r\n• Basic knowledge of cloud platforms (AWS, Azure, or GCP). \r\n• Familiarity with Docker and deployment processes. "
+          },
+          "webhookUrl": "http://localhost:5678/webhook-test/ats-resume-score-checker",
+          "executionMode": "test"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET THE RESUME DATA": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET THE JOB DESCRIPTION": {
+      "main": [
+        [
+          {
+            "node": "GET THE RESUME DATA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "GET THE JOB DESCRIPTION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "fa984dd9-3e65-4d57-bf5c-756543cde8b9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6f4129e9494a0997de3c90913bd3714e70b67f68f9fe1a04ac45c71d1fc95dc2"
+  },
+  "id": "5hOcjZOisx93BvRq",
+  "tags": []
+}
